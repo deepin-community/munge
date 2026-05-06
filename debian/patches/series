@@ -1,3 +1,4 @@
+cve_2026_25506.patch
 0001-Sharness-Add-munged_kill_daemon-and-munged_cleanup.patch
 0002-Sharness-Fix-dup-of-failing-check-when-run-by-root.patch
 0003-Sharness-Fix-EACCES-failure-succeeding-for-root.patch
