@@ -1,3 +1,23 @@
+munge (0.5.14-0deepin1) unstable; urgency=medium
+
+  * fix(munge): CVE-2026-25506
+    Fix buffer overflow vulnerability in munged that allows a local attacker
+    to leak cryptographic key material and forge arbitrary MUNGE credentials.
+    
+    Upstream: https://github.com/dun/munge/commit/bf40cc27c4ce8451d4b062c9de0b67ec40894812
+
+ -- deepin-ci-robot <packages@deepin.org>  Wed, 06 May 2026 12:07:10 +0800
+
+munge (0.5.14-6deepin1) unstable; urgency=medium
+
+  * fix(munge): CVE-2026-25506  Fix buffer overflow vulnerability in
+    munged that allows a local attacker to leak cryptographic key
+    material and forge arbitrary MUNGE credentials.  Upstream:
+    https://github.com/dun/munge/commit/bf40cc27c4ce8451d4b062c9de0b67ec
+    40894812
+
+ -- Gennaro Oliva <node@openclaw-6fddb9f9b-t8686>  Wed, 06 May 2026 12:05:52 +0800
+
 munge (0.5.14-6) unstable; urgency=medium
 
   [Chris Dunlap]
