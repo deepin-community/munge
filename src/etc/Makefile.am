@@ -1,7 +1,7 @@
 # MUNGE src/etc/Makefile.am
 #
 # This file is part of the MUNGE Uid 'N' Gid Emporium (MUNGE).
-# For details, see <https://dun.github.io/munge/>.
+# For details, see <https://github.com/dun/munge>.
 
 include $(top_srcdir)/Make-inc.mk
 
@@ -56,7 +56,6 @@ install-dirs:
 	$(MKDIR_P) -m 0700 '$(DESTDIR)$(sysconfdir)/munge'
 	$(MKDIR_P) -m 0711 '$(DESTDIR)$(localstatedir)/lib/munge'
 	$(MKDIR_P) -m 0700 '$(DESTDIR)$(localstatedir)/log/munge'
-	$(MKDIR_P) -m 0755 '$(DESTDIR)$(runstatedir)/munge'
 
 uninstall-dirs:
 	rmdir '$(DESTDIR)$(sysconfdir)/munge' 2>/dev/null || :
@@ -104,16 +103,19 @@ install-systemd: munge.systemd.service install-systemd-sysconfig
 	      "'$(DESTDIR)$(systemdunitdir)/$(PACKAGE).service'"; \
 	  $(INSTALL_DATA) '$(builddir)/munge.systemd.service' \
 	      '$(DESTDIR)$(systemdunitdir)/$(PACKAGE).service'; \
+	else \
+	  echo $(MKDIR_P) -m 0755 "'$(DESTDIR)$(runstatedir)/munge'"; \
+	  $(MKDIR_P) -m 0755 '$(DESTDIR)$(runstatedir)/munge'; \
 	fi
 
-uninstall-systemd:
+uninstall-systemd: uninstall-systemd-sysconfig
 	@if test 'x$(systemdunitdir)' != x; then \
 	  echo rm -f "'$(DESTDIR)$(systemdunitdir)/$(PACKAGE).service'"; \
 	  rm -f '$(DESTDIR)$(systemdunitdir)/$(PACKAGE).service'; \
 	fi
 
 install-systemd-sysconfig: munge.systemd.sysconfig
-	@if test 'x${systemdunitdir}' != x \
+	@if test 'x$(systemdunitdir)' != x \
 	      && test 'x$(sysconfigdir)' != x; then \
 	  echo $(MKDIR_P) "'$(DESTDIR)$(sysconfigdir)'"; \
 	  $(MKDIR_P) '$(DESTDIR)$(sysconfigdir)'; \
@@ -124,7 +126,8 @@ install-systemd-sysconfig: munge.systemd.sysconfig
 	fi
 
 uninstall-systemd-sysconfig:
-	@if test 'x$(sysconfigdir)' != x; then \
+	@if test 'x$(systemdunitdir)' != x \
+	      && test 'x$(sysconfigdir)' != x; then \
 	  echo rm -f "'$(DESTDIR)$(sysconfigdir)/$(PACKAGE)'"; \
 	  rm -f '$(DESTDIR)$(sysconfigdir)/$(PACKAGE)'; \
 	fi
@@ -146,7 +149,7 @@ uninstall-sysvinit: uninstall-sysvinit-sysconfig
 	fi
 
 install-sysvinit-sysconfig: munge.sysvinit.sysconfig
-	@if test 'x${sysvinitddir}' != x \
+	@if test 'x$(sysvinitddir)' != x \
 	      && test 'x$(sysconfigdir)' != x; then \
 	  echo $(MKDIR_P) "'$(DESTDIR)$(sysconfigdir)'"; \
 	  $(MKDIR_P) '$(DESTDIR)$(sysconfigdir)'; \
@@ -157,7 +160,8 @@ install-sysvinit-sysconfig: munge.sysvinit.sysconfig
 	fi
 
 uninstall-sysvinit-sysconfig:
-	@if test 'x$(sysconfigdir)' != x; then \
+	@if test 'x$(sysvinitddir)' != x \
+	      && test 'x$(sysconfigdir)' != x; then \
 	  echo rm -f "'$(DESTDIR)$(sysconfigdir)/$(PACKAGE)'"; \
 	  rm -f '$(DESTDIR)$(sysconfigdir)/$(PACKAGE)'; \
 	fi

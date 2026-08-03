@@ -8,13 +8,11 @@ include /usr/share/dpkg/default.mk
 %:
 	dh $@
 
-override_dh_install:
-	dh_install -a
-	cp src/etc/munge.systemd.service debian/munge.service
-	cp src/etc/munge.logrotate.conf debian/munge.logrotate
-
 override_dh_auto_configure:
-	dh_auto_configure -a -- --with-pkgconfigdir=/usr/lib/$(DEB_TARGET_MULTIARCH)/pkgconfig
+	dh_auto_configure -a -- --with-pkgconfigdir=/usr/lib/$(DEB_TARGET_MULTIARCH)/pkgconfig --with-systemdunitdir=/usr/lib/systemd/system
+
+override_dh_clean:
+	dh_clean -d -X build-aux/tap-driver.sh.bak
 
 override_dh_auto_test:
 ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))

@@ -1,11 +1,10 @@
 /*****************************************************************************
- *  Written by Chris Dunlap <cdunlap@llnl.gov>.
- *  Copyright (C) 2007-2020 Lawrence Livermore National Security, LLC.
+ *  Copyright (C) 2007-2024 Lawrence Livermore National Security, LLC.
  *  Copyright (C) 2002-2007 The Regents of the University of California.
  *  UCRL-CODE-155910.
  *
  *  This file is part of the MUNGE Uid 'N' Gid Emporium (MUNGE).
- *  For details, see <https://dun.github.io/munge/>.
+ *  For details, see <https://github.com/dun/munge>.
  *
  *  MUNGE is free software: you can redistribute it and/or modify it under
  *  the terms of the GNU General Public License as published by the Free
@@ -85,12 +84,11 @@ entropy_read (void *buf, size_t buflen, const char **srcp)
      *    by signals.  No such guarantees apply for larger buffer sizes.
      */
     len = MIN(256, buflen);
-retry_getrandom:
-    rv = getrandom (buf, len, 0);
+    do {
+        rv = getrandom (buf, len, 0);
+    } while ((rv < 0) && (errno == EINTR));
+
     if (rv < 0) {
-        if (errno == EINTR) {
-            goto retry_getrandom;
-        }
         log_msg (LOG_WARNING, "Failed to fill buffer via getrandom(): %s",
                 strerror (errno));
     }
@@ -119,12 +117,11 @@ retry_getrandom:
         int fd;
         struct stat st;
 
-retry_open:
-        fd = open (ENTROPY_URANDOM_PATH, O_RDONLY | O_NONBLOCK);
+        do {
+            fd = open (ENTROPY_URANDOM_PATH, O_RDONLY | O_NONBLOCK);
+        } while ((fd < 0) && (errno == EINTR));
+
         if (fd < 0) {
-            if (errno == EINTR) {
-                goto retry_open;
-            }
             log_msg (LOG_WARNING, "Failed to open \"%s\": %s",
                     ENTROPY_URANDOM_PATH, strerror (errno));
         }

@@ -1,11 +1,10 @@
 /*****************************************************************************
- *  Written by Chris Dunlap <cdunlap@llnl.gov>.
- *  Copyright (C) 2007-2020 Lawrence Livermore National Security, LLC.
+ *  Copyright (C) 2007-2024 Lawrence Livermore National Security, LLC.
  *  Copyright (C) 2002-2007 The Regents of the University of California.
  *  UCRL-CODE-155910.
  *
  *  This file is part of the MUNGE Uid 'N' Gid Emporium (MUNGE).
- *  For details, see <https://dun.github.io/munge/>.
+ *  For details, see <https://github.com/dun/munge>.
  *
  *  MUNGE is free software: you can redistribute it and/or modify it under
  *  the terms of the GNU General Public License as published by the Free
@@ -77,7 +76,10 @@ create_key (conf_t *confp)
                 confp->key_path, confp->key_num_bytes, sizeof (buf));
     }
     if (confp->do_force) {
-        rv = unlink (confp->key_path);
+        do {
+            rv = unlink (confp->key_path);
+        } while ((rv == -1) && (errno == EINTR));
+
         if ((rv == -1) && (errno != ENOENT)) {
             log_errno (EMUNGE_SNAFU, LOG_ERR, "Failed to remove \"%s\"",
                     confp->key_path);

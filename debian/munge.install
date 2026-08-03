@@ -3,3 +3,6 @@ usr/sbin/munged
 usr/bin/remunge
 usr/bin/munge
 usr/sbin/mungekey
+etc/default/munge
+etc/logrotate.d/munge
+usr/lib/systemd/system/munge.service

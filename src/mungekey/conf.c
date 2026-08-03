@@ -1,11 +1,10 @@
 /*****************************************************************************
- *  Written by Chris Dunlap <cdunlap@llnl.gov>.
- *  Copyright (C) 2007-2020 Lawrence Livermore National Security, LLC.
+ *  Copyright (C) 2007-2024 Lawrence Livermore National Security, LLC.
  *  Copyright (C) 2002-2007 The Regents of the University of California.
  *  UCRL-CODE-155910.
  *
  *  This file is part of the MUNGE Uid 'N' Gid Emporium (MUNGE).
- *  For details, see <https://dun.github.io/munge/>.
+ *  For details, see <https://github.com/dun/munge>.
  *
  *  MUNGE is free software: you can redistribute it and/or modify it under
  *  the terms of the GNU General Public License as published by the Free
@@ -301,7 +300,7 @@ _conf_parse_keyfile_opt (char **dstp, const char *src, int sopt,
 static void
 _conf_display_help (const char *prog)
 {
-    const int w = -24;                  /* pad for width of option string */
+    const int w = -25;                  /* pad for width of option string */
 
     assert (prog != NULL);
 
@@ -313,7 +312,7 @@ _conf_display_help (const char *prog)
 
     printf ("\n");
 
-    printf ("  %*s %s\n", w, "-b, --bits=INTEGER",
+    printf ("  %*s %s\n", w, "-b, --bits=INT",
             "Specify number of bits in key being created");
 
     printf ("  %*s %s\n", w, "-f, --force",
@@ -328,7 +327,7 @@ _conf_display_help (const char *prog)
     printf ("\n");
 
     printf ("  %*s %s\n", w, "-h, --help",
-            "Display this help");
+            "Display this help message");
 
     printf ("  %*s %s\n", w, "-L, --license",
             "Display license information");

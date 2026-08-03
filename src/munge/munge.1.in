@@ -1,11 +1,10 @@
 .\"****************************************************************************
-.\" Written by Chris Dunlap <cdunlap@llnl.gov>.
-.\" Copyright (C) 2007-2020 Lawrence Livermore National Security, LLC.
+.\" Copyright (C) 2007-2024 Lawrence Livermore National Security, LLC.
 .\" Copyright (C) 2002-2007 The Regents of the University of California.
 .\" UCRL-CODE-155910.
 .\"
 .\" This file is part of the MUNGE Uid 'N' Gid Emporium (MUNGE).
-.\" For details, see <https://dun.github.io/munge/>.
+.\" For details, see <https://github.com/dun/munge>.
 .\"
 .\" MUNGE is free software: you can redistribute it and/or modify it under
 .\" the terms of the GNU General Public License as published by the Free
@@ -62,10 +61,10 @@ Discard all input for the payload.
 .BI "\-s, \-\-string " string
 Input payload from the specified string.
 .TP
-.BI "\-i, \-\-input " file
+.BI "\-i, \-\-input " path
 Input payload from the specified file.
 .TP
-.BI "\-o, \-\-output " file
+.BI "\-o, \-\-output " path
 Output the credential to the specified file.
 .TP
 .BI "\-c, \-\-cipher " string
@@ -105,7 +104,7 @@ user ID of that process is a member.
 Specify the group name or GID under which to request the credential.
 This requires root privileges or the CAP_SETGID capability.
 .TP
-.BI "\-t, \-\-ttl " integer
+.BI "\-t, \-\-ttl " seconds
 Specify the time-to-live (in seconds).  This controls how long the credential
 is valid once it has been encoded.  A value of 0 selects the default TTL.
 A value of \-1 selects the maximum allowed TTL.  Note that \fBmunged\fR
@@ -113,7 +112,7 @@ can impose a maximum allowable TTL for all credentials which may be smaller
 than this value.
 .TP
 .BI "\-S, \-\-socket " path
-Specify the local domain socket for connecting with \fBmunged\fR.
+Specify the local socket for connecting with \fBmunged\fR.
 
 .SH "EXIT STATUS"
 The \fBmunge\fR program returns a zero exit code when the credential is
@@ -124,7 +123,7 @@ to stderr and returns a non-zero exit code.
 Chris Dunlap <cdunlap@llnl.gov>
 
 .SH COPYRIGHT
-Copyright (C) 2007-2020 Lawrence Livermore National Security, LLC.
+Copyright (C) 2007-2024 Lawrence Livermore National Security, LLC.
 .br
 Copyright (C) 2002-2007 The Regents of the University of California.
 .PP
@@ -148,4 +147,4 @@ or (at your option) any later version.
 .BR munged (8),
 .BR mungekey (8).
 .PP
-\fBhttps://dun.github.io/munge/\fR
+\fBhttps://github.com/dun/munge\fR

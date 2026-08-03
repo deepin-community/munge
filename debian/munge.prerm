@@ -1,9 +1,24 @@
 #!/bin/sh
 set -e 
 
-#DEBHELPER#
+case "$1" in
+    remove|deconfigure)
+      rm -f /var/lib/munge/munge.seed
+      rm -rf /run/munge
+    ;;
 
-rm -f /var/lib/munge/munge.seed
-rm -rf /run/munge
+    upgrade)
+    ;;
+
+    failed-upgrade)
+    ;;
+
+    *)
+        echo "prerm called with unknown argument \`$1'" >&2
+        exit 1
+    ;;
+esac
+
+#DEBHELPER#
 
 exit 0

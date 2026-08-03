@@ -1,11 +1,10 @@
 /*****************************************************************************
- *  Written by Chris Dunlap <cdunlap@llnl.gov>.
- *  Copyright (C) 2007-2020 Lawrence Livermore National Security, LLC.
+ *  Copyright (C) 2007-2024 Lawrence Livermore National Security, LLC.
  *  Copyright (C) 2002-2007 The Regents of the University of California.
  *  UCRL-CODE-155910.
  *
  *  This file is part of the MUNGE Uid 'N' Gid Emporium (MUNGE).
- *  For details, see <https://dun.github.io/munge/>.
+ *  For details, see <https://github.com/dun/munge>.
  *
  *  MUNGE is free software: you can redistribute it and/or modify it under
  *  the terms of the GNU General Public License as published by the Free
@@ -72,11 +71,10 @@ crypto_init (void)
     /*  gcry_check_version() must be called before any other Libgcrypt function
      *    (except the GCRYCTL_SET_THREAD_CBS command prior to Libgcrypt 1.6).
      */
-    v = gcry_check_version (GCRYPT_VERSION);
+    v = gcry_check_version (NULL);
     if (v == NULL) {
         log_err (EMUNGE_SNAFU, LOG_ERR,
-            "Failed to initialize Libgcrypt: version mismatch: expected %s",
-            GCRYPT_VERSION);
+            "Failed to initialize Libgcrypt %s", GCRYPT_VERSION);
     }
     e = gcry_control (GCRYCTL_DISABLE_SECMEM, 0);
     if (e) {
@@ -119,6 +117,12 @@ crypto_fini (void)
 #include <openssl/err.h>
 #include <openssl/opensslv.h>
 #include <string.h>
+
+#if HAVE_OPENSSL_PROVIDER_H
+#include <openssl/provider.h>
+static OSSL_PROVIDER *_openssl_provider_default;
+static OSSL_PROVIDER *_openssl_provider_legacy;
+#endif /* HAVE_OPENSSL_PROVIDER_H */
 
 static void _openssl_thread_setup (void);
 static void _openssl_thread_cleanup (void);
@@ -253,6 +257,22 @@ crypto_init (void)
 
     _openssl_thread_setup ();
 
+#if HAVE_OPENSSL_PROVIDER_H
+    if (!(_openssl_provider_default = OSSL_PROVIDER_load (NULL, "default"))) {
+        log_err (EMUNGE_SNAFU, LOG_ERR,
+                "Failed to load OpenSSL default provider");
+    }
+    /*  OpenSSL 3.0: The legacy provider is needed for implementations of
+     *    Blowfish (cipher 2), CAST5 (cipher 3), and RIPEMD160 (mac 4).
+     *  Treat failure as a warning since these are not default algorithms.
+     */
+    if (!(_openssl_provider_legacy = OSSL_PROVIDER_load (NULL, "legacy"))) {
+        log_msg (LOG_WARNING, "%s: %s",
+                "Failed to load OpenSSL legacy provider",
+                "See OSSL_PROVIDER-legacy(7ssl) manpage for more info");
+    }
+#endif /* HAVE_OPENSSL_PROVIDER_H */
+
     return;
 }
 
@@ -260,6 +280,19 @@ crypto_init (void)
 void
 crypto_fini (void)
 {
+#if HAVE_OPENSSL_PROVIDER_H
+    if (_openssl_provider_legacy != NULL) {
+        if (OSSL_PROVIDER_unload (_openssl_provider_legacy) != 1) {
+            log_msg (LOG_WARNING, "Failed to unload OpenSSL legacy provider");
+        }
+    }
+    if (_openssl_provider_default != NULL) {
+        if (OSSL_PROVIDER_unload (_openssl_provider_default) != 1) {
+            log_msg (LOG_WARNING, "Failed to unload OpenSSL default provider");
+        }
+    }
+#endif /* HAVE_OPENSSL_PROVIDER_H */
+
     _openssl_thread_cleanup ();
 
 #if HAVE_ERR_FREE_STRINGS

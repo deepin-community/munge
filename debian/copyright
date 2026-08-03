@@ -4,35 +4,40 @@ Upstream-Contact: Chris Dunlap <cdunlap@llnl.gov>
 Source: https://dun.github.io/munge
 
 Files: *
-Copyright: 2007-2020 Lawrence Livermore National Security, LLC
+Copyright: 2007-2024 Lawrence Livermore National Security, LLC
            2002-2007 The Regents of the University of California
 License: GPL-3+-and-LGPL-3+
 
 Files: debian/*
-Copyright: 2006-2020 Gennaro Oliva
+Copyright: 2006-2025 Gennaro Oliva
            2016 Karl Kornel
            2014-2015 Rémi Palancher
            2014 Ana Guerrero Lopez
            2006-2007 Dirk Eddelbuettel
 License: GPL-2+
 
+Files: tests/lib-sharness/functions.sh
+Copyright: 2005-2019 Junio C Hamano
+           2005-2019 Git project
+           2011-2019 Mathias Lafeldt
+           2015-2019 Christian Couder
+License: GPL-2+
+
+Files: tests/sharness.sh
+Copyright: 2011-2012 Mathias Lafeldt
+           2005-2012 Git project
+           2005-2012 Junio C Hamano
+           2019-2023 Felipe Contreras
+License: GPL-2+
+
+Files: src/libtap/tap.?
+Copyright: 2012 Jake Gelbman <gelbman@gmail.com>
+License: LGPL
+
 Files: src/libmissing/strlcat.c
        src/libmissing/strlcpy.c
 Copyright: 1998 Todd C. Miller
 License: ISC
-
-Files: src/libmissing/getopt.h
-       src/libmissing/getopt1.c
-       src/libmissing/getopt.c
-Copyright: 1987-2002 Free Software Foundation, Inc
-License: LGPL-2.1+
-
-Files: t/sharness.sh
-       t/0000-sharness.t
-Copyright: 2011-2012 Mathias Lafeldt
-           2005-2012 Git project
-           2005-2012 Junio C Hamano
-License: GPL-2+
 
 License: GPL-3+-and-LGPL-3+
  This file is part of the MUNGE Uid 'N' Gid Emporium (MUNGE).
@@ -91,18 +96,5 @@ License: ISC
  ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
  OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
-License: LGPL-2.1+
- This file is part of the GNU C Library.
- .
- The GNU C Library is free software; you can redistribute it and/or
- modify it under the terms of the GNU Lesser General Public
- License as published by the Free Software Foundation; either
- version 2.1 of the License, or (at your option) any later version.
- .
- The GNU C Library is distributed in the hope that it will be useful,
- but WITHOUT ANY WARRANTY; without even the implied warranty of
- MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
- Lesser General Public License for more details.
-Comment:
- On Debian systems, the full text of the GNU Lesser General Public License
- version 2.1 can be found in the file `/usr/share/common-licenses/LGPL-2.1'.
+License: LGPL
+ This file is licensed under the LGPL
