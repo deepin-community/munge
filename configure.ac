@@ -1,14 +1,14 @@
 # MUNGE configure.ac
 #
 # This file is part of the MUNGE Uid 'N' Gid Emporium (MUNGE).
-# For details, see <https://dun.github.io/munge/>.
+# For details, see <https://github.com/dun/munge>.
 
 ##
 # Prologue.
 ##
 AC_PREREQ([2.61])
-AC_INIT([MUNGE], [0.5.14])
-AC_SUBST([DATE], ["2020-01-14"])
+AC_INIT([MUNGE], m4_esyscmd([build-aux/gen-version]))
+AC_SUBST([DATE], m4_esyscmd([build-aux/gen-date]))
 
 AC_CONFIG_AUX_DIR([build-aux])
 AC_CONFIG_HEADERS([config.h])
@@ -25,11 +25,11 @@ X_AC_WITH_LOGROTATEDDIR
 X_AC_WITH_PKGCONFIGDIR
 X_AC_HUMOR
 
-AM_INIT_AUTOMAKE([1.11 foreign dist-xz no-dist-gzip])
+AM_INIT_AUTOMAKE([1.12 foreign dist-xz no-dist-gzip])
 AM_MAINTAINER_MODE
-m4_ifdef([AM_SILENT_RULES], [AM_SILENT_RULES([yes])])
+AM_SILENT_RULES([yes])
 AC_USE_SYSTEM_EXTENSIONS
-m4_ifdef([LT_INIT], [LT_INIT], [AC_PROG_LIBTOOL])
+LT_INIT
 
 ##
 # Checks for programs.
@@ -50,6 +50,7 @@ X_AC_DEBUG
 ##
 X_AC_CHECK_PTHREADS
 X_AC_CHECK_COND_LIB(bz2, BZ2_bzBuffToBuffCompress)
+X_AC_CHECK_COND_LIB(rt, clock_gettime)
 X_AC_CHECK_COND_LIB(z, compress)
 AC_SEARCH_LIBS(gethostbyname, nsl)
 AC_SEARCH_LIBS(socket, socket)
@@ -83,6 +84,7 @@ AC_CHECK_TYPES(socklen_t, [], [], [#include <sys/types.h>
 # Checks for library functions.
 ##
 AC_CHECK_FUNCS( \
+  clock_nanosleep \
   getentropy \
   getifaddrs \
   getrandom \
@@ -125,6 +127,6 @@ AC_CONFIG_FILES( \
   src/munge/Makefile \
   src/munged/Makefile \
   src/mungekey/Makefile \
-  t/Makefile \
+  tests/Makefile \
 )
 AC_OUTPUT

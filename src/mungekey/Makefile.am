@@ -1,7 +1,7 @@
 # MUNGE src/mungekey/Makefile.am
 #
 # This file is part of the MUNGE Uid 'N' Gid Emporium (MUNGE).
-# For details, see <https://dun.github.io/munge/>.
+# For details, see <https://github.com/dun/munge>.
 
 include $(top_srcdir)/Make-inc.mk
 
@@ -71,6 +71,10 @@ mungekey_SOURCES = \
 	$(top_srcdir)/src/common/xsignal.c \
 	$(top_srcdir)/src/common/xsignal.h \
 	# End of mungekey_SOURCES
+
+# For dependency on SYSCONFDIR via the #define for MUNGE_KEYFILE_PATH.
+#
+$(srcdir)/mungekey-conf.$(OBJEXT): Makefile
 
 man_MANS = \
 	mungekey.8 \

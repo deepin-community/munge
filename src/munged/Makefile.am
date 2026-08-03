@@ -1,7 +1,7 @@
 # MUNGE src/munged/Makefile.am
 #
 # This file is part of the MUNGE Uid 'N' Gid Emporium (MUNGE).
-# For details, see <https://dun.github.io/munge/>.
+# For details, see <https://github.com/dun/munge>.
 
 include $(top_srcdir)/Make-inc.mk
 
@@ -52,6 +52,7 @@ munged_LDADD = \
 	$(top_builddir)/src/libmunge/libmunge.la \
 	$(LIBPTHREAD) \
 	$(LIBBZ2) \
+	$(LIBRT) \
 	$(LIBZ) \
 	$(CRYPTO_LIBS) \
 	# End of munged_LDADD
@@ -64,6 +65,8 @@ munged_SOURCES = \
 	base64.h \
 	cipher.c \
 	cipher.h \
+	clock.c \
+	clock.h \
 	conf.c \
 	conf.h \
 	cred.c \
@@ -126,13 +129,20 @@ man_MANS = \
 	munged.8 \
 	# End of man_MANS
 
+TEST_EXTENSIONS = .test
+
+TEST_LOG_DRIVER = \
+	env AM_TAP_AWK='$(AWK)' $(SHELL) $(top_srcdir)/build-aux/tap-driver.sh
+
+AM_TESTSUITE_SUMMARY_HEADER = ' of src/munged/ for $(PACKAGE_STRING)'
+
+TESTS = \
+	base64.test \
+	# End of TESTS
+
 check_PROGRAMS = \
 	$(TESTS) \
 	# End of check_PROGRAMS
-
-TESTS = \
-	base64_test \
-	# End of TESTS
 
 base64_test_CPPFLAGS = \
 	-I$(top_srcdir)/src/libtap \

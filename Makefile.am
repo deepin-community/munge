@@ -1,7 +1,7 @@
 # MUNGE top-level Makefile.am
 #
 # This file is part of the MUNGE Uid 'N' Gid Emporium (MUNGE).
-# For details, see <https://dun.github.io/munge/>.
+# For details, see <https://github.com/dun/munge>.
 
 include $(top_srcdir)/Make-inc.mk
 
@@ -9,7 +9,7 @@ ACLOCAL_AMFLAGS = -I m4
 
 SUBDIRS = \
 	src \
-	t \
+	tests \
 	# End of SUBDIRS
 
 EXTRA_DIST = \
@@ -31,9 +31,11 @@ EXTRA_DIST = \
 	README.MULTILIB \
 	THANKS \
 	bootstrap \
+	build-aux/gen-date \
+	build-aux/gen-version \
+	build-aux/tap-driver.sh \
 	doc \
-	extra \
-	munge.spec \
+	$(TEMPLATE_FILES) \
 	# End of EXTRA_DIST
 
 DISTCLEANFILES = \
@@ -67,5 +69,31 @@ MAINTAINERCLEANFILES = \
 	src/libmunge/Makefile.in \
 	src/munge/Makefile.in \
 	src/munged/Makefile.in \
-	t/Makefile.in \
+	tests/Makefile.in \
 	# End of MAINTAINERCLEANFILES
+
+TEMPLATE_FILES = \
+	munge.spec.in \
+	# End of TEMPLATE_FILES
+
+SUBSTITUTE_FILES = \
+	munge.spec \
+	# End of SUBSTITUTE_FILES
+
+CLEANFILES = \
+	$(SUBSTITUTE_FILES) \
+	# End of CLEANFILES
+
+$(SUBSTITUTE_FILES): Makefile
+	$(AM_V_GEN)$(substitute) < '$(srcdir)/$@.in' > '$(builddir)/$@'
+
+munge.spec: munge.spec.in
+
+noinst_DATA = \
+	$(SUBSTITUTE_FILES) \
+	# End of noinst_DATA
+
+dist-hook: munge.spec
+	$(INSTALL_DATA) munge.spec '$(distdir)/munge.spec'
+	echo $(VERSION) > '$(distdir)/.dist-version'
+	echo $(DATE) > '$(distdir)/.dist-date'

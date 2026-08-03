@@ -1,11 +1,10 @@
 /*****************************************************************************
- *  Written by Chris Dunlap <cdunlap@llnl.gov>.
- *  Copyright (C) 2007-2020 Lawrence Livermore National Security, LLC.
+ *  Copyright (C) 2007-2024 Lawrence Livermore National Security, LLC.
  *  Copyright (C) 2002-2007 The Regents of the University of California.
  *  UCRL-CODE-155910.
  *
  *  This file is part of the MUNGE Uid 'N' Gid Emporium (MUNGE).
- *  For details, see <https://dun.github.io/munge/>.
+ *  For details, see <https://github.com/dun/munge>.
  *
  *  MUNGE is free software: you can redistribute it and/or modify it under
  *  the terms of the GNU General Public License as published by the Free
@@ -32,6 +31,7 @@
 
 #include <assert.h>
 #include <errno.h>
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -54,6 +54,21 @@
  *  Refer to "Cryptographic Extraction and Key Derivation: The HKDF Scheme"
  *    (2010) by Hugo Krawczyk for further details.
  */
+
+
+/*****************************************************************************
+ *  Constants
+ *****************************************************************************/
+
+/*  As per RFC 5869: For HKDF-Expand, the output keying material (OKM) is
+ *    calculated by generating sufficient octets of T(1)...T(N), where
+ *    N = ceil (L / HashLen).  L (length of OKM in octets) <= 255 * HashLen.
+ *    HashLen denotes the length of the hash function output in octets.
+ *    Thus, the maximum number of rounds is 255.
+ *  Furthermore, the number of the round concatenated to the end of each T(n)
+ *    is a single octet which architecturally limits it to 255.
+ */
+#define HKDF_MAX_ROUNDS 255
 
 
 /*****************************************************************************
@@ -155,7 +170,7 @@ hkdf_ctx_set_md (hkdf_ctx_t *ctxp, munge_mac_t md)
 int
 hkdf_ctx_set_key (hkdf_ctx_t *ctxp, const void *key, size_t keylen)
 {
-    if ((ctxp == NULL) || ((key == NULL) && (keylen > 0))) {
+    if ((ctxp == NULL) || (key == NULL)) {
         errno = EINVAL;
         return -1;
     }
@@ -184,7 +199,7 @@ hkdf_ctx_set_key (hkdf_ctx_t *ctxp, const void *key, size_t keylen)
 int
 hkdf_ctx_set_salt (hkdf_ctx_t *ctxp, const void *salt, size_t saltlen)
 {
-    if ((ctxp == NULL) || ((salt == NULL) && (saltlen > 0))) {
+    if ((ctxp == NULL) || (salt == NULL)) {
         errno = EINVAL;
         return -1;
     }
@@ -208,7 +223,7 @@ hkdf_ctx_set_salt (hkdf_ctx_t *ctxp, const void *salt, size_t saltlen)
 int
 hkdf_ctx_set_info (hkdf_ctx_t *ctxp, const void *info, size_t infolen)
 {
-    if ((ctxp == NULL) || ((info == NULL) && (infolen > 0))) {
+    if ((ctxp == NULL) || (info == NULL)) {
         errno = EINVAL;
         return -1;
     }
@@ -221,10 +236,10 @@ hkdf_ctx_set_info (hkdf_ctx_t *ctxp, const void *info, size_t infolen)
 /*  Compute the HMAC-based Key Derivation Function (HKDF) based on the
  *    HKDF context [ctxp].
  *  The resulting output keying material will be written into the buffer [dst].
- *    [dstlenp] is a value-result parameter.  It must be initialized to the
- *    size of the [dst] buffer, and will be set on return to the number of
- *    bytes written into that buffer.
- *  Return 0 on success, or -1 on error (with errno set).
+ *    [dstlenp] is a value-result parameter; it must be initialized to the size
+ *    of the [dst] buffer (in bytes).
+ *  Return 0 on success (with [*dstlenp] set to the number of bytes written
+ *    into the [dst] buffer), or -1 on error (with errno set).
  */
 int
 hkdf (hkdf_ctx_t *ctxp, void *dst, size_t *dstlenp)
@@ -234,24 +249,26 @@ hkdf (hkdf_ctx_t *ctxp, void *dst, size_t *dstlenp)
     size_t         prklen_used;         /* length of PRK used (in bytes)     */
     int            rv;
 
-    if ((ctxp == NULL)    ||
-        (dstlenp == NULL) ||
-        ((dst == NULL) && (*dstlenp > 0)))
-    {
+    if ((ctxp == NULL) || (dst == NULL) || (dstlenp == NULL)) {
         errno = EINVAL;
         return -1;
     }
-    /*  Compute length of hash function output.
+    /*  Validate mac.
+     *  ctx is initialized with 0 which equates to MUNGE_MAC_NONE which is
+     *    invalid by definition.  The mac will be validated by mac_size() when
+     *    computing the length of the hash function output.
      */
-    ctxp->mdlen = mac_size (ctxp->md);
-    if (ctxp->mdlen == -1) {
+    ctxp->mdlen = (size_t) mac_size (ctxp->md);
+    if (ctxp->mdlen == (size_t) -1) {
         errno = EINVAL;
         return -1;
     }
-    /*  Validate dstlen.
+    /*  Validate key.
+     *  A zero-length key seems to be allowed, but the key ptr must not be NULL
+     *    due to assertions in mac.c.
      */
-    if (*dstlenp > (ctxp->mdlen * 255)) {
-        errno = ERANGE;
+    if (ctxp->key == NULL) {
+        errno = EINVAL;
         return -1;
     }
     /*  Allocate salt, if not already set.
@@ -272,7 +289,7 @@ hkdf (hkdf_ctx_t *ctxp, void *dst, size_t *dstlenp)
     if (prk == NULL) {
         return -1;
     }
-    prklen_used = prklen;
+    prklen_used = prklen;               /* initialize value-result parm */
     /*
      *  Extract pseudorandom key.
      */
@@ -306,16 +323,17 @@ cleanup:
  *  Extract (or concentrate) the possibly dispersed entropy of the input
  *    keying material into a short, but cryptographically strong,
  *    pseudorandom key (prk).
- *  [prklenp] is a value-result parameter.  It must be initialized to the
- *    size of the [prk] buffer, and will be set on return to the number of
- *    bytes written into that buffer.
- *  Return 0 on success, or -1 on error.
+ *  [prklenp] is a value-result parameter; it must be initialized to the size
+ *    of the [prk] buffer (in bytes).
+ *  Return 0 on success (with [*prklenp] set to the number of bytes written
+ *    into the [prk] buffer), or -1 on error (with errno set).
  */
 static int
 _hkdf_extract (hkdf_ctx_t *ctxp, void *prk, size_t *prklenp)
 {
     mac_ctx mac_ctx;
     int     mac_ctx_is_initialized = 0;
+    int     prklen;
     int     rv = 0;
 
     assert (ctxp != NULL);
@@ -324,6 +342,14 @@ _hkdf_extract (hkdf_ctx_t *ctxp, void *prk, size_t *prklenp)
     assert (prk != NULL);
     assert (prklenp != NULL);
     assert (*prklenp > 0);
+
+    /*  Convert prklen size_t to int for the call to mac_final() since the parm
+     *    is being passed as a ptr, and size of size_t and int may differ.
+     *  *prklenp must be representable as an int because it was assigned
+     *    (via ctxp->mdlen) by mac_size() which returns an int.
+     */
+    assert (*prklenp <= INT_MAX);
+    prklen = (int) *prklenp;
 
     /*  Compute the pseudorandom key.
      *    prk = HMAC (salt, ikm)
@@ -340,7 +366,7 @@ _hkdf_extract (hkdf_ctx_t *ctxp, void *prk, size_t *prklenp)
         log_msg (LOG_ERR, "Failed to update HKDF MAC ctx for extraction");
         goto err;
     }
-    rv = mac_final (&mac_ctx, prk, (int *) prklenp);
+    rv = mac_final (&mac_ctx, prk, &prklen);
     if (rv == -1) {
         log_msg (LOG_ERR, "Failed to finalize HKDF MAC ctx for extraction");
         goto err;
@@ -352,6 +378,12 @@ err:
             return -1;
         }
     }
+    /*  Update [prklenp] on success.
+     */
+    if (rv >= 0) {
+        assert (prklen >= 0);
+        *prklenp = (size_t) prklen;
+    }
     return rv;
 }
 
@@ -359,59 +391,55 @@ err:
 /*  HKDF Second Stage.
  *  Expand the pseudorandom key [prk] of length [prklen] to the desired length,
  *    writing the output keying material into the buffer [dst].
- *  [dstlenp] is a value-result parameter.  It must be initialized to the
- *    size of the [dst] buffer, and will be set on return to the number of
- *    bytes written into that buffer.
- *  Return 0 on success, or -1 on error.
+ *  [dstlenp] is a value-result parameter; it must be initialized to the size
+ *    of the [dst] buffer (in bytes).
+ *  Return 0 on success (with [*dstlenp] set to the number of bytes written
+ *    into the [dst] buffer), or -1 on error (with errno set).
  */
 static int
 _hkdf_expand (hkdf_ctx_t *ctxp, const void *prk, size_t prklen,
               void *dst, size_t *dstlenp)
 {
-    unsigned char *dstptr;
-    size_t         dstlen;
+    unsigned char *dstp;
+    size_t         dstlen_left;
     unsigned char *okm = NULL;
-    size_t         okmlen;
-    int            num_rounds;
-    const int      max_rounds = 255;
+    int            okmlen;
     unsigned char  round;
     mac_ctx        mac_ctx;
     int            mac_ctx_is_initialized = 0;
-    size_t         n;
-    int            rv = 0;
+    int            n;
+    int            rv = 0, rv2;
 
     assert (ctxp != NULL);
     assert (prk != NULL);
     assert (prklen > 0);
+    assert (dst != NULL);
     assert (dstlenp != NULL);
 
-    dstptr = dst;
-    dstlen = *dstlenp;
+    dstp = dst;
+    dstlen_left = *dstlenp;
 
     /*  Allocate buffer for output keying material.
      *  The buffer size is equal to the size of the hash function output.
+     *  Note that okmlen must be an int (and not size_t) for the call to
+     *    mac_final() since the parm is being passed as a ptr, and size of
+     *    size_t and int may differ.
+     *  ctxp->mdlen must be representable as an int because it was assigned
+     *    by mac_size() which returns an int.
      */
-    okmlen = ctxp->mdlen;
+    assert (ctxp->mdlen <= INT_MAX);
+    okmlen = (int) ctxp->mdlen;
     okm = calloc (1, okmlen);
     if (okm == NULL) {
-        rv = -1;
-        goto err;
-    }
-    /*  Compute the number of expansion rounds needed to fill [dst].
-     *    n = CEIL (dstlen / mdlen)
-     */
-    num_rounds = (dstlen + ctxp->mdlen - 1) / ctxp->mdlen;
-    if (num_rounds > max_rounds) {
-        log_msg (LOG_ERR,
-                "Failed to initialize HKDF: %d rounds exceeds max of %d",
-                num_rounds, max_rounds);
         rv = -1;
         goto err;
     }
     /*  Compute output keying material for each expansion round.
      *    okm(i) = HMAC (prk, okm(i-i) | [info] | i)
      */
-    for (round = 1; round <= num_rounds; round++) {
+    round = 0;
+    while (dstlen_left > 0) {
+        round++;
 
         rv = mac_init (&mac_ctx, ctxp->md, prk, prklen);
         if (rv == -1) {
@@ -448,7 +476,7 @@ _hkdf_expand (hkdf_ctx_t *ctxp, const void *prk, size_t prklen,
                     "for expansion round #%u", round);
             goto err;
         }
-        rv = mac_final (&mac_ctx, okm, (int *) &okmlen);
+        rv = mac_final (&mac_ctx, okm, &okmlen);
         if (rv == -1) {
             log_msg (LOG_ERR,
                     "Failed to finalize HKDF MAC ctx "
@@ -462,20 +490,22 @@ _hkdf_expand (hkdf_ctx_t *ctxp, const void *prk, size_t prklen,
             goto err;
         }
         assert (okmlen == ctxp->mdlen);
-        n = MIN(okmlen, dstlen);
-        if ((dstptr != NULL) && (n > 0)) {
-            memcpy (dstptr, okm, n);
-            dstptr += n;
-            dstlen -= n;
+        n = MIN(okmlen, dstlen_left);
+        memcpy (dstp, okm, n);
+        dstp += n;
+        dstlen_left -= n;
+
+        if (round == HKDF_MAX_ROUNDS) {
+            break;
         }
     }
-    rv = 0;
-    *dstlenp = dstptr - (unsigned char *) dst;
+    *dstlenp = dstp - (unsigned char *) dst;
 err:
     if (mac_ctx_is_initialized) {
-        rv = mac_cleanup (&mac_ctx);
-        if (rv == -1) {
+        rv2 = mac_cleanup (&mac_ctx);
+        if (rv2 == -1) {
             log_msg (LOG_ERR, "Failed to cleanup HKDF MAC ctx for expansion");
+            rv = -1;
         }
     }
     if (okm != NULL) {

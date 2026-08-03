@@ -1,11 +1,10 @@
 /*****************************************************************************
- *  Written by Chris Dunlap <cdunlap@llnl.gov>.
- *  Copyright (C) 2007-2020 Lawrence Livermore National Security, LLC.
+ *  Copyright (C) 2007-2024 Lawrence Livermore National Security, LLC.
  *  Copyright (C) 2002-2007 The Regents of the University of California.
  *  UCRL-CODE-155910.
  *
  *  This file is part of the MUNGE Uid 'N' Gid Emporium (MUNGE).
- *  For details, see <https://dun.github.io/munge/>.
+ *  For details, see <https://github.com/dun/munge>.
  *
  *  MUNGE is free software: you can redistribute it and/or modify it under
  *  the terms of the GNU General Public License as published by the Free
@@ -77,7 +76,10 @@ lock_create (conf_t conf)
      *    since this code path is being executed with "--force".
      */
     if (conf->got_force) {
-        rv = unlink (conf->lockfile_name);
+        do {
+            rv = unlink (conf->lockfile_name);
+        } while ((rv < 0) && (errno == EINTR));
+
         if ((rv < 0) && (errno != ENOENT)) {
             log_msg (LOG_WARNING, "Failed to remove \"%s\": %s",
                     conf->lockfile_name, strerror (errno));
@@ -221,14 +223,13 @@ _lock_stat (int fd, const char *name)
     }
     else if ((st.st_mode & 07777) != S_IWUSR) {
         log_err (EMUNGE_SNAFU, LOG_ERR,
-                "Failed to validate lockfile: "
-                        "\"%s\" should only be writable by user", name);
+                "Failed to validate lockfile: \"%s\" should only have "
+                "permissions for write by user (file mode 0200)", name);
     }
     else if (st.st_uid != geteuid()) {
         log_err (EMUNGE_SNAFU, LOG_ERR,
-                "Failed to validate lockfile: "
-                        "\"%s\" should be owned by UID %u",
-                name, (unsigned) geteuid());
+                "Failed to validate lockfile: \"%s\" should be owned by "
+                "UID %u", name, (unsigned) geteuid());
     }
     return;
 }

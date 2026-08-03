@@ -1,7 +1,7 @@
 # MUNGE src/libmissing/Makefile.am
 #
 # This file is part of the MUNGE Uid 'N' Gid Emporium (MUNGE).
-# For details, see <https://dun.github.io/munge/>.
+# For details, see <https://github.com/dun/munge>.
 
 include $(top_srcdir)/Make-inc.mk
 
@@ -14,9 +14,6 @@ libmissing_la_LIBADD = \
 	# End of libmissing_la_LIBADD
 
 libmissing_la_SOURCES = \
-	getopt.h \
-	getopt.c \
-	getopt1.c \
 	missing.h \
 	# End of libmissing_la_SOURCES
 
